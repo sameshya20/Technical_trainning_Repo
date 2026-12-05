@@ -1,0 +1,6 @@
+package com.moviebooking.model;
+public class Movie {
+ private final String id,title; private final int durationMinutes;
+ public Movie(String id,String title,int durationMinutes){this.id=id;this.title=title;this.durationMinutes=durationMinutes;}
+ public String getId(){return id;} public String getTitle(){return title;} public int getDurationMinutes(){return durationMinutes;}
+}
