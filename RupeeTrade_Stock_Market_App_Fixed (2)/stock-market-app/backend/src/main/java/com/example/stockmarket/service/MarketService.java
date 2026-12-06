@@ -1,0 +1,14 @@
+package com.example.stockmarket.service;
+import org.springframework.beans.factory.annotation.Value; import org.springframework.stereotype.Service; import org.springframework.web.reactive.function.client.WebClient; import java.math.*; import java.util.*;
+@Service public class MarketService {
+ private final WebClient client; @Value("${app.twelvedata.api-key:}") private String apiKey;
+ private static final List<Map<String,Object>> STOCKS=List.of(stock("RELIANCE","Reliance Industries",1420),stock("TCS","Tata Consultancy Services",3250),stock("HDFCBANK","HDFC Bank",1680),stock("INFY","Infosys",1540),stock("ICICIBANK","ICICI Bank",1260),stock("ITC","ITC Limited",430),stock("SBIN","State Bank of India",810),stock("BHARTIARTL","Bharti Airtel",1780),stock("LT","Larsen & Toubro",3650),stock("TATAMOTORS","Tata Motors",720));
+ public MarketService(WebClient.Builder b){client=b.baseUrl("https://api.twelvedata.com").build();}
+ private static Map<String,Object> stock(String s,String n,double p){return Map.of("symbol",s,"name",n,"demoPrice",p);}
+ public List<Map<String,Object>> all(){List<Map<String,Object>> out=new ArrayList<>(); for(var s:STOCKS) out.add(quote((String)s.get("symbol"))); return out;}
+ public Map<String,Object> quote(String symbol){Map<String,Object> base=STOCKS.stream().filter(x->x.get("symbol").equals(symbol)).findFirst().orElse(Map.of("symbol",symbol,"name",symbol,"demoPrice",100.0));
+  if(apiKey!=null&&!apiKey.isBlank()){try {Map<?,?> r=client.get().uri(uri->uri.path("/quote").queryParam("symbol",symbol).queryParam("exchange","NSE").queryParam("apikey",apiKey).build()).retrieve().bodyToMono(Map.class).block(); if(r!=null&&r.get("close")!=null){double price=Double.parseDouble(r.get("close").toString());double prev=number(r.get("previous_close"),price);Map<String,Object> result=new LinkedHashMap<>(); result.put("symbol",symbol); result.put("name",base.get("name")); result.put("price",price); result.put("change",price-prev); result.put("changePercent",prev==0?0:(price-prev)/prev*100); result.put("open",number(r.get("open"),price)); result.put("high",number(r.get("high"),price)); result.put("low",number(r.get("low"),price)); result.put("volume",String.valueOf(r.get("volume")==null?"-":r.get("volume"))); result.put("source","TWELVE_DATA"); result.put("currency","INR"); return result;}}catch(Exception ignored){} }
+  double p=((Number)base.get("demoPrice")).doubleValue(); Map<String,Object> demo=new LinkedHashMap<>(); demo.put("symbol",symbol); demo.put("name",base.get("name")); demo.put("price",p); demo.put("change",0.0); demo.put("changePercent",0.0); demo.put("open",p); demo.put("high",p); demo.put("low",p); demo.put("volume","-"); demo.put("source","DEMO"); demo.put("currency","INR"); return demo;
+ }
+ private double number(Object o,double d){try{return Double.parseDouble(String.valueOf(o));}catch(Exception e){return d;}}
+}
